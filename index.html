@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>化学のモル計算：ビジュアル体験デモ</title>
+<style>
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-alt: #eef2f7;
+  --navy: #1b365d;
+  --navy-light: #2b4c7e;
+  --accent: #d96b27;
+  --accent-soft: #fff3eb;
+  --teal: #1d7a74;
+  --teal-soft: #e6f4f3;
+  --danger: #c0392b;
+  --danger-soft: #fdecea;
+  --text: #1e293b;
+  --muted: #5a6a82;
+  --border: #d5dde8;
+  --radius: 10px;
+  --shadow: 0 2px 8px rgba(27, 54, 93, 0.08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+}
+header {
+  background: var(--navy);
+  color: #fff;
+  padding: 20px 24px 16px;
+  border-bottom: 4px solid var(--accent);
+}
+header .meta { font-size: 0.85rem; opacity: 0.85; letter-spacing: 0.04em; }
+header h1 { margin: 4px 0 4px; font-size: 1.48rem; font-weight: 700; }
+header p { margin: 0; font-size: 0.92rem; opacity: 0.9; }
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  background: var(--surface); padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.tab-btn {
+  border: 1px solid var(--border); background: var(--surface-alt); color: var(--navy);
+  padding: 9px 15px; border-radius: 8px; cursor: pointer;
+  font-size: 0.9rem; font-weight: 600; transition: all 0.15s ease;
+}
+.tab-btn:hover { background: #e1e8f2; }
+.tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+main { max-width: 1080px; margin: 22px auto 48px; padding: 0 18px; }
+.panel { display: none; }
+.panel.active { display: block; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.card h2 {
+  margin: 0 0 10px; font-size: 1.18rem; color: var(--navy);
+  border-left: 4px solid var(--accent); padding-left: 10px;
+}
+.card h3 { margin: 14px 0 8px; font-size: 1.02rem; color: var(--navy-light); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--navy); background: var(--navy); color: #fff;
+  padding: 8px 14px; border-radius: 7px; cursor: pointer;
+  font-size: 0.88rem; font-weight: 600; transition: all 0.15s;
+}
+.btn:hover { background: var(--navy-light); }
+.btn.secondary { background: var(--surface); color: var(--navy); }
+.btn.secondary:hover { background: var(--surface-alt); }
+.btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.accent:hover { background: #bf5a1c; }
+.btn.active-mode { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.callout {
+  background: var(--surface-alt); border-left: 4px solid var(--navy);
+  padding: 12px 15px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 0.92rem;
+}
+.callout.accent { background: var(--accent-soft); border-left-color: var(--accent); }
+.callout.teal { background: var(--teal-soft); border-left-color: var(--teal); }
+.callout.danger { background: var(--danger-soft); border-left-color: var(--danger); }
+.badge {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700; background: var(--surface-alt);
+  color: var(--navy); border: 1px solid var(--border);
+}
+.badge.accent { background: var(--accent-soft); color: var(--accent); border-color: #f3c6a7; }
+.badge.teal { background: var(--teal-soft); color: var(--teal); border-color: #a9dad6; }
+.badge.danger { background: var(--danger-soft); color: var(--danger); border-color: #f2b8b5; }
+input[type="number"], select {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+  border-radius: 7px; font-family: inherit; font-size: 0.94rem; background: #fff;
+}
+.slider-row { margin: 10px 0; }
+.slider-row label { display: flex; justify-content: space-between; font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; }
+input[type="range"] { width: 100%; accent-color: var(--navy); }
+.svg-box {
+  background: #fbfcfe; border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px; text-align: center; overflow-x: auto;
+}
+.vis-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  background: #fff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.big-num {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--navy);
+  margin: 6px 0 2px;
+}
+.formula-pill {
+  display: inline-block;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: "Cambria Math", "Times New Roman", "Courier New", monospace;
+  font-size: 0.88rem;
+  margin-top: 6px;
+}
+.math-box {
+  background: #fbfcfe;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-family: "Cambria Math", "Times New Roman", "Courier New", monospace;
+  font-size: 0.96rem;
+  line-height: 1.85;
+}
+.mol-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 10px;
+  min-height: 76px;
+  background: #fbfcfe;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.mol-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1.5px solid transparent;
+}
+.quiz-box {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 13px 15px;
+  margin-bottom: 10px;
+  background: #fff;
+}
+table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.9rem; }
+th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+th { background: var(--surface-alt); color: var(--navy); }
+.small { font-size: 0.84rem; color: var(--muted); }
+footer {
+  text-align: center; padding: 16px; color: var(--muted);
+  font-size: 0.82rem; border-top: 1px solid var(--border); background: var(--surface);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="meta">高校化学基礎・化学 ／ スタンドアローン体験教材</div>
+  <h1>化学のモル計算：ビジュアル体験デモ</h1>
+  <p>「1 mol = 粒子のパック」から、質量・個数・気体体積の変換、化学反応式のモル比、モル濃度までを動かして理解</p>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" onclick="openTab('t1', this)">1. モルとは？（3つの量と連動）</button>
+  <button class="tab-btn" onclick="openTab('t2', this)">2. モル変換ナビ（2段階計算）</button>
+  <button class="tab-btn" onclick="openTab('t3', this)">3. 化学反応式と余る物質</button>
+  <button class="tab-btn" onclick="openTab('t4', this)">4. モル濃度ビーカー＆確認クイズ</button>
+</nav>
+
+<main>
+  <!-- TAB 1 -->
+  <section id="t1" class="panel active">
+    <div class="card">
+      <h2>モル（mol）は「鉛筆1ダース」と同じ！粒子の数え方の単位</h2>
+      <p>鉛筆12本を「1ダース」とまとめるように、原子や分子 <strong>6.02 × 10<sup>23</sup> 個</strong> をまとめて <strong>1 mol</strong> と呼びます。物質と mol 数を変えて、「質量・粒子数・気体の体積」がどう連動するか観察しましょう。</p>
+
+      <div class="btn-row" id="sub-btns"></div>
+
+      <div class="slider-row" style="margin-top:14px;">
+        <label>
+          <span>物質量（mol）を動かす</span>
+          <span class="badge accent" id="t1-mol-badge" style="font-size:0.95rem;">1.0 mol</span>
+        </label>
+        <input type="range" id="t1-mol" min="0.1" max="3.0" step="0.1" value="1.0" oninput="renderTab1()">
+      </div>
+
+      <div class="grid-3" style="margin-top:14px;">
+        <!-- Mass -->
+        <div class="vis-card">
+          <div>
+            <span class="badge">① 質量（重さ）</span>
+            <div class="svg-box" style="margin-top:8px;padding:8px;">
+              <svg id="t1-scale-svg" viewBox="0 0 200 130" width="185"></svg>
+            </div>
+          </div>
+          <div>
+            <div class="big-num" id="t1-mass-val">18.0 g</div>
+            <div class="formula-pill" id="t1-mass-fm">1.0 × 18.0</div>
+            <div class="small" style="margin-top:4px;">同じ 1 mol でも物質によって重さは違う！</div>
+          </div>
+        </div>
+
+        <!-- Particles -->
+        <div class="vis-card">
+          <div>
+            <span class="badge accent">② 粒子の数（個）</span>
+            <div class="svg-box" style="margin-top:8px;padding:8px;">
+              <svg id="t1-part-svg" viewBox="0 0 200 130" width="185"></svg>
+            </div>
+          </div>
+          <div>
+            <div class="big-num" id="t1-part-val" style="color:var(--accent);">6.02 × 10<sup>23</sup> 個</div>
+            <div class="formula-pill" id="t1-part-fm">1.0 × 6.02×10²³</div>
+            <div class="small" style="margin-top:4px;">どの物質でも 1 mol の粒の数は同じ！</div>
+          </div>
+        </div>
+
+        <!-- Gas Volume -->
+        <div class="vis-card">
+          <div>
+            <span class="badge teal">③ 気体の体積（標準状態）</span>
+            <div class="svg-box" style="margin-top:8px;padding:8px;">
+              <svg id="t1-vol-svg" viewBox="0 0 200 130" width="185"></svg>
+            </div>
+          </div>
+          <div>
+            <div class="big-num" id="t1-vol-val" style="color:var(--teal);">—</div>
+            <div class="formula-pill" id="t1-vol-fm">気体のみ 22.4 L/mol</div>
+            <div class="small" id="t1-vol-note" style="margin-top:4px;">0℃・1.013×10⁵ Pa（標準状態）</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout teal" id="t1-insight" style="margin-top:14px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="t2" class="panel">
+    <div class="card">
+      <h2>モル変換ナビ：迷ったら、何でもまず「mol」に直す！</h2>
+      <p>質量(g)・粒子数(個)・気体体積(L)のどれからどれへ変換するときも、<strong>中央の「mol（物質量）」を経由する2ステップ</strong>で必ず解けます。</p>
+
+      <div class="grid-3">
+        <div>
+          <label class="small"><strong>① 物質を選ぶ（気体で試すと全ルート可）</strong></label>
+          <select id="t2-sub" onchange="renderTab2()"></select>
+        </div>
+        <div>
+          <label class="small"><strong>② 与えられた量（スタート）</strong></label>
+          <select id="t2-from" onchange="onFromChange()">
+            <option value="mass">質量（g）</option>
+            <option value="part">粒子数（× 10²³ 個）</option>
+            <option value="vol">気体の体積（L：標準状態）</option>
+          </select>
+        </div>
+        <div>
+          <label class="small"><strong>③ 求めたい量（ゴール）</strong></label>
+          <select id="t2-to" onchange="renderTab2()">
+            <option value="vol" selected>気体の体積（L：標準状態）</option>
+            <option value="mass">質量（g）</option>
+            <option value="part">粒子数（× 10²³ 個）</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="max-width:300px;margin:12px 0;">
+        <label class="small"><strong id="t2-in-label">スタートの値（g）を入力：</strong></label>
+        <input type="number" id="t2-val" step="0.1" min="0.1" value="11.0" oninput="renderTab2()">
+      </div>
+
+      <div class="svg-box">
+        <svg id="t2-map-svg" viewBox="0 0 720 220" width="100%" style="max-width:720px;"></svg>
+      </div>
+
+      <div class="math-box" id="t2-steps" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="t3" class="panel">
+    <div class="card">
+      <h2>化学反応式とモル比：余る物質（限界反応物）を目で見る</h2>
+      <p>化学反応式の係数の比は「<strong>mol（粒子の数）の比</strong>」であり、質量(g)の比ではありません。2つの反応物の mol を自由に変えて、生成物と余りを観察しましょう。</p>
+
+      <div class="btn-row">
+        <button class="btn active-mode" id="rx-0" onclick="setRx(0)">① 水の生成：2 H₂ + O₂ → 2 H₂O</button>
+        <button class="btn secondary" id="rx-1" onclick="setRx(1)">② アンモニア合成：N₂ + 3 H₂ → 2 NH₃</button>
+        <button class="btn secondary" id="rx-2" onclick="setRx(2)">③ メタンの燃焼：CH₄ + 2 O₂ → CO₂ + 2 H₂O</button>
+      </div>
+
+      <div class="grid-2" style="margin-top:10px;">
+        <div class="slider-row">
+          <label><span id="rx-a-lbl">H₂ の量</span><span class="badge accent" id="rx-a-val">4.0 mol</span></label>
+          <input type="range" id="rx-a" min="0.5" max="6.0" step="0.5" value="4.0" oninput="renderRx()">
+        </div>
+        <div class="slider-row">
+          <label><span id="rx-b-lbl">O₂ の量</span><span class="badge teal" id="rx-b-val">3.0 mol</span></label>
+          <input type="range" id="rx-b" min="0.5" max="6.0" step="0.5" value="3.0" oninput="renderRx()">
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:8px;">
+        <div>
+          <h3 style="margin-top:0;">反応前（1アイコン ＝ 0.5 mol）</h3>
+          <div class="mol-grid" id="rx-before"></div>
+        </div>
+        <div>
+          <h3 style="margin-top:0;">反応後（生成物 ＋ 余った物質）</h3>
+          <div class="mol-grid" id="rx-after"></div>
+        </div>
+      </div>
+
+      <div id="rx-summary" class="callout accent" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section id="t4" class="panel">
+    <div class="card">
+      <h2>モル濃度（mol/L）ビーカー実験室</h2>
+      <p><strong>モル濃度 ＝ 溶質の物質量 (mol) ÷ 溶液の体積 (L)</strong>。溶質の量と溶液の体積を変えたり、「水で2倍にうすめる（希釈）」を押して、<strong>濃度は半分でも溶質の mol は変わらない</strong>ことを確かめましょう。</p>
+
+      <div class="btn-row">
+        <button class="btn active-mode" id="sol-nacl" onclick="setSolute('nacl')">食塩 NaCl (58.5 g/mol)</button>
+        <button class="btn secondary" id="sol-glu" onclick="setSolute('glu')">グルコース C₆H₁₂O₆ (180 g/mol)</button>
+        <button class="btn accent" onclick="diluteDouble()">💧 水を加えて体積を2倍に希釈！</button>
+        <button class="btn secondary" onclick="resetBeaker()">リセット</button>
+      </div>
+
+      <div class="grid-2" style="align-items:center;">
+        <div class="svg-box">
+          <svg id="beaker-svg" viewBox="0 0 260 220" width="240"></svg>
+        </div>
+        <div>
+          <div class="slider-row">
+            <label><span>溶質の物質量 n (mol)</span><span id="bk-n-val" class="badge accent">0.50 mol</span></label>
+            <input type="range" id="bk-n" min="0.1" max="2.0" step="0.1" value="0.5" oninput="renderBeaker()">
+          </div>
+          <div class="slider-row">
+            <label><span>溶液の体積 V (mL)</span><span id="bk-v-val" class="badge teal">500 mL (= 0.50 L)</span></label>
+            <input type="range" id="bk-v" min="100" max="1000" step="50" value="500" oninput="renderBeaker()">
+          </div>
+          <div class="math-box" id="bk-math"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>つまずきやすいポイント確認クイズ（全3問）</h2>
+      <div id="quiz-area"></div>
+    </div>
+  </section>
+</main>
+
+<footer>化学のモル計算：ビジュアル体験デモ ／ 完全スタンドアローン HTML</footer>
+
+<script>
+function openTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// --- Substance Data ---
+const substances = [
+  { id:'h2o', name:'水', formula:'H₂O', M:18.0, state:'液体', isGas:false, col:'#2563eb', note:'水は標準状態（0℃）では液体または固体なので、22.4 L/mol は使えません！' },
+  { id:'co2', name:'二酸化炭素', formula:'CO₂', M:44.0, state:'気体', isGas:true, col:'#475569', note:'二酸化炭素は気体なので、標準状態で 1 mol = 22.4 L になります。' },
+  { id:'o2',  name:'酸素', formula:'O₂', M:32.0, state:'気体', isGas:true, col:'#dc2626', note:'酸素は気体。1 mol の重さは 32.0 g、標準状態の体積は 22.4 L です。' },
+  { id:'h2',  name:'水素', formula:'H₂', M:2.0, state:'気体', isGas:true, col:'#0ea5e9', note:'水素は最も軽い気体！1 mol でわずか 2.0 g ですが、標準状態の体積は CO₂ と同じ 22.4 L です。' },
+  { id:'fe',  name:'鉄', formula:'Fe', M:56.0, state:'固体', isGas:false, col:'#64748b', note:'鉄は固体なので 22.4 L/mol は使えません（1 mol = 56.0 g は約7.1 cm³ しかありません）。' },
+  { id:'nacl',name:'塩化ナトリウム', formula:'NaCl', M:58.5, state:'固体', isGas:false, col:'#d96b27', note:'食塩は固体（イオン結晶）なので、22.4 L/mol は使えません。' }
+];
+
+let curSubId = 'co2';
+
+function initTab1() {
+  const wrap = document.getElementById('sub-btns');
+  wrap.innerHTML = substances.map(s =>
+    `<button class="btn ${s.id===curSubId?'active-mode':'secondary'}" id="sb-${s.id}" onclick="selectSub('${s.id}')">${s.name} ${s.formula} (${s.M} g/mol・${s.state})</button>`
+  ).join('');
+  renderTab1();
+}
+function selectSub(id) {
+  curSubId = id;
+  substances.forEach(s => {
+    document.getElementById('sb-' + s.id).className = (s.id === id) ? 'btn active-mode' : 'btn secondary';
+  });
+  renderTab1();
+}
+
+function renderTab1() {
+  const s = substances.find(x => x.id === curSubId);
+  const mol = parseFloat(document.getElementById('t1-mol').value);
+  document.getElementById('t1-mol-badge').textContent = `${mol.toFixed(1)} mol`;
+
+  // 1. Mass & Scale SVG
+  const mass = mol * s.M;
+  document.getElementById('t1-mass-val').textContent = `${mass.toFixed(1)} g`;
+  document.getElementById('t1-mass-fm').textContent = `${mol.toFixed(1)} mol × ${s.M} g/mol`;
+  const blockH = Math.min(54, Math.max(12, Math.sqrt(mass) * 3.8));
+  document.getElementById('t1-scale-svg').innerHTML = `
+    <rect x="35" y="88" width="130" height="32" rx="6" fill="#1b365d"/>
+    <rect x="52" y="96" width="96" height="16" rx="3" fill="#e6f4f3"/>
+    <text x="100" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#1b365d">${mass.toFixed(1)} g</text>
+    <rect x="48" y="82" width="104" height="6" rx="2" fill="#94a3b8"/>
+    <rect x="${100 - blockH/2}" y="${82 - blockH}" width="${blockH}" height="${blockH}" rx="6" fill="${s.col}" opacity="0.88"/>
+    <text x="100" y="${82 - blockH/2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${s.formula}</text>
+  `;
+
+  // 2. Particles SVG (10 dots per 1.0 mol visual packs)
+  const coeff = (mol * 6.02).toFixed(2);
+  document.getElementById('t1-part-val').innerHTML = `${coeff} × 10<sup>23</sup> 個`;
+  document.getElementById('t1-part-fm').textContent = `${mol.toFixed(1)} × 6.02×10²³`;
+  const dotCount = Math.round(mol * 10);
+  let dots = '';
+  for (let i = 0; i < dotCount; i++) {
+    const colIdx = i % 10;
+    const rowIdx = Math.floor(i / 10);
+    const cx = 24 + colIdx * 17;
+    const cy = 28 + rowIdx * 28;
+    dots += `<circle cx="${cx}" cy="${cy}" r="6" fill="#d96b27" stroke="#fff" stroke-width="1"/>`;
+  }
+  document.getElementById('t1-part-svg').innerHTML = `
+    <rect x="8" y="10" width="184" height="96" rx="8" fill="#fff3eb" stroke="#f3c6a7"/>
+    ${dots}
+    <text x="100" y="122" text-anchor="middle" font-size="10" fill="#5a6a82">1粒 ＝ 0.1 mol（6.02×10²²個）分</text>
+  `;
+
+  // 3. Volume SVG
+  if (s.isGas) {
+    const vol = mol * 22.4;
+    document.getElementById('t1-vol-val').textContent = `${vol.toFixed(1)} L`;
+    document.getElementById('t1-vol-fm').textContent = `${mol.toFixed(1)} mol × 22.4 L/mol`;
+    document.getElementById('t1-vol-note').textContent = '標準状態(0℃・1 atm)なら気体の種類によらず同じ！';
+    const r = 18 + Math.sqrt(mol) * 20;
+    document.getElementById('t1-vol-svg').innerHTML = `
+      <circle cx="100" cy="62" r="${r.toFixed(1)}" fill="rgba(29,122,116,0.22)" stroke="#1d7a74" stroke-width="2.5"/>
+      <text x="100" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#1d7a74">${vol.toFixed(1)} L</text>
+      <line x1="100" y1="${62+r}" x2="100" y2="124" stroke="#1d7a74" stroke-width="2"/>
+    `;
+  } else {
+    document.getElementById('t1-vol-val').textContent = '22.4 L は不可';
+    document.getElementById('t1-vol-fm').textContent = `状態：${s.state}（気体ではない）`;
+    document.getElementById('t1-vol-note').textContent = '※ 22.4 L/mol が使えるのは「気体」だけ！';
+    document.getElementById('t1-vol-svg').innerHTML = `
+      <rect x="20" y="25" width="160" height="80" rx="8" fill="#fdecea" stroke="#f2b8b5"/>
+      <text x="100" y="60" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">${s.name}は「${s.state}」</text>
+      <text x="100" y="80" text-anchor="middle" font-size="10.5" fill="#991b1b">22.4 L/mol は使えません</text>
+    `;
+  }
+
+  document.getElementById('t1-insight').innerHTML = `<strong>${s.name}（${s.formula}）のポイント：</strong>${s.note}`;
+}
+
+// --- TAB 2: Mole Converter Map ---
+function initTab2() {
+  const sel = document.getElementById('t2-sub');
+  sel.innerHTML = substances.map(s => `<option value="${s.id}" ${s.id==='co2'?'selected':''}>${s.name} ${s.formula} (${s.M} g/mol・${s.state})</option>`).join('');
+  renderTab2();
+}
+function onFromChange() {
+  const f = document.getElementById('t2-from').value;
+  const lbl = { mass:'スタートの値（質量 g）を入力：', part:'スタートの値（× 10²³ 個の係数）を入力：', vol:'スタートの値（気体の体積 L）を入力：' };
+  const def = { mass: 11.0, part: 3.01, vol: 11.2 };
+  document.getElementById('t2-in-label').textContent = lbl[f];
+  document.getElementById('t2-val').value = def[f];
+  renderTab2();
+}
+function renderTab2() {
+  const s = substances.find(x => x.id === document.getElementById('t2-sub').value);
+  const from = document.getElementById('t2-from').value;
+  const to = document.getElementById('t2-to').value;
+  const val = Math.max(0.01, parseFloat(document.getElementById('t2-val').value) || 0.1);
+
+  const volBlocked = (!s.isGas && (from === 'vol' || to === 'vol'));
+
+  // Draw Hub Diagram
+  const nodePos = {
+    mass: { x: 110, y: 55, title: '質量 (g)' },
+    part: { x: 110, y: 165, title: '粒子数 (個)' },
+    vol:  { x: 610, y: 110, title: '気体体積 (L)' },
+    mol:  { x: 360, y: 110, title: '物質量 (mol)' }
+  };
+
+  const drawEdge = (k, labelIn, labelOut) => {
+    const p = nodePos[k], m = nodePos.mol;
+    const active = (from === k || to === k) && !volBlocked;
+    const col = from === k ? '#d96b27' : (to === k ? '#1d7a74' : '#cbd5e1');
+    const mx = (p.x + m.x) / 2, my = (p.y + m.y) / 2;
+    const lbl = from === k ? `÷ ${labelIn}` : (to === k ? `× ${labelOut}` : `${labelIn}`);
+    return `
+      <line x1="${p.x}" y1="${p.y}" x2="${m.x}" y2="${m.y}" stroke="${col}" stroke-width="${active ? 4 : 2}" stroke-dasharray="${active ? '' : '4 3'}"/>
+      <rect x="${mx-48}" y="${my-12}" width="96" height="22" rx="4" fill="#fff" stroke="${col}" stroke-width="1.2"/>
+      <text x="${mx}" y="${my+3}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${active ? col : '#64748b'}">${lbl}</text>
+    `;
+  };
+
+  let svgHtml = drawEdge('mass', `${s.M}`, `${s.M}`) +
+                drawEdge('part', '6.02×10²³', '6.02×10²³') +
+                drawEdge('vol', '22.4', '22.4');
+
+  ['mass','part','vol','mol'].forEach(k => {
+    const p = nodePos[k];
+    const isStart = from === k, isEnd = to === k, isMol = k === 'mol';
+    const fill = isMol ? '#1b365d' : (isStart ? '#fff3eb' : (isEnd ? '#e6f4f3' : '#ffffff'));
+    const stroke = isMol ? '#1b365d' : (isStart ? '#d96b27' : (isEnd ? '#1d7a74' : '#94a3b8'));
+    const tc = isMol ? '#fff' : '#1e293b';
+    const tag = isStart && isEnd ? 'START/GOAL' : (isStart ? 'START' : (isEnd ? 'GOAL' : (isMol ? '必ず経由！' : '')));
+    svgHtml += `
+      <rect x="${p.x-72}" y="${p.y-26}" width="144" height="52" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${(isStart||isEnd||isMol)?3:1.5}"/>
+      <text x="${p.x}" y="${p.y-2}" text-anchor="middle" font-size="13" font-weight="700" fill="${tc}">${p.title}</text>
+      <text x="${p.x}" y="${p.y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="${isMol?'#fed7aa':stroke}">${tag}</text>
+    `;
+  });
+  document.getElementById('t2-map-svg').innerHTML = svgHtml;
+
+  const box = document.getElementById('t2-steps');
+  if (volBlocked) {
+    box.innerHTML = `<span style="color:var(--danger);font-weight:700;">⚠ ${s.name}（${s.formula}）は「${s.state}」のため、気体の体積（22.4 L/mol）のルートは使えません！</span><br>気体（CO₂・O₂・H₂）を選ぶか、質量と粒子数の変換を試してください。`;
+    return;
+  }
+
+  // Step 1: to mol
+  let mol = 0, step1Txt = '';
+  if (from === 'mass') {
+    mol = val / s.M;
+    step1Txt = `<strong>ステップ1（mol に直す）：</strong> ${val} g ÷ ${s.M} g/mol ＝ <strong>${mol.toFixed(3)} mol</strong>`;
+  } else if (from === 'part') {
+    mol = val / 6.02;
+    step1Txt = `<strong>ステップ1（mol に直す）：</strong> (${val} × 10<sup>23</sup> 個) ÷ (6.02 × 10<sup>23</sup> 個/mol) ＝ <strong>${mol.toFixed(3)} mol</strong>`;
+  } else {
+    mol = val / 22.4;
+    step1Txt = `<strong>ステップ1（mol に直す）：</strong> ${val} L ÷ 22.4 L/mol ＝ <strong>${mol.toFixed(3)} mol</strong>`;
+  }
+
+  // Step 2: from mol to goal
+  let step2Txt = '';
+  if (to === 'mass') {
+    const ans = mol * s.M;
+    step2Txt = `<strong>ステップ2（質量 g に直す）：</strong> ${mol.toFixed(3)} mol × ${s.M} g/mol ＝ <strong style="color:var(--teal);font-size:1.1rem;">${ans.toFixed(2)} g</strong>`;
+  } else if (to === 'part') {
+    const ans = mol * 6.02;
+    step2Txt = `<strong>ステップ2（粒子数に直す）：</strong> ${mol.toFixed(3)} mol × (6.02 × 10<sup>23</sup>) ＝ <strong style="color:var(--teal);font-size:1.1rem;">${ans.toFixed(2)} × 10<sup>23</sup> 個</strong>`;
+  } else {
+    const ans = mol * 22.4;
+    step2Txt = `<strong>ステップ2（気体体積 L に直す）：</strong> ${mol.toFixed(3)} mol × 22.4 L/mol ＝ <strong style="color:var(--teal);font-size:1.1rem;">${ans.toFixed(2)} L</strong>`;
+  }
+
+  box.innerHTML = `${step1Txt}<br>${step2Txt}`;
+}
+
+// --- TAB 3: Stoichiometry & Limiting Reactant ---
+const reactions = [
+  {
+    eq: '2 H₂ + O₂ → 2 H₂O',
+    a: { name:'H₂', coef:2, M:2, bg:'#e0f2fe', col:'#0369a1' },
+    b: { name:'O₂', coef:1, M:32, bg:'#fee2e2', col:'#b91c1c' },
+    prods: [{ name:'H₂O', coef:2, M:18, bg:'#e6f4f3', col:'#1d7a74' }]
+  },
+  {
+    eq: 'N₂ + 3 H₂ → 2 NH₃',
+    a: { name:'N₂', coef:1, M:28, bg:'#ede9fe', col:'#6d28d9' },
+    b: { name:'H₂', coef:3, M:2, bg:'#e0f2fe', col:'#0369a1' },
+    prods: [{ name:'NH₃', coef:2, M:17, bg:'#fff3eb', col:'#c2410c' }]
+  },
+  {
+    eq: 'CH₄ + 2 O₂ → CO₂ + 2 H₂O',
+    a: { name:'CH₄', coef:1, M:16, bg:'#fef3c7', col:'#b45309' },
+    b: { name:'O₂', coef:2, M:32, bg:'#fee2e2', col:'#b91c1c' },
+    prods: [
+      { name:'CO₂', coef:1, M:44, bg:'#e2e8f0', col:'#334155' },
+      { name:'H₂O', coef:2, M:18, bg:'#e6f4f3', col:'#1d7a74' }
+    ]
+  }
+];
+let curRx = 0;
+
+function setRx(idx) {
+  curRx = idx;
+  [0,1,2].forEach(k => document.getElementById('rx-' + k).className = k===idx ? 'btn active-mode' : 'btn secondary');
+  const r = reactions[curRx];
+  document.getElementById('rx-a-lbl').textContent = `${r.a.name} の量（係数 ${r.a.coef}）`;
+  document.getElementById('rx-b-lbl').textContent = `${r.b.name} の量（係数 ${r.b.coef}）`;
+  renderRx();
+}
+
+function makeChips(countHalfMol, label, bg, col, extraText='') {
+  const n = Math.round(countHalfMol);
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    out += `<span class="mol-chip" style="background:${bg};color:${col};border-color:${col};">${label}${extraText}</span>`;
+  }
+  return out;
+}
+
+function renderRx() {
+  const r = reactions[curRx];
+  const nA = parseFloat(document.getElementById('rx-a').value);
+  const nB = parseFloat(document.getElementById('rx-b').value);
+  document.getElementById('rx-a-val').textContent = `${nA.toFixed(1)} mol (${(nA*r.a.M).toFixed(1)} g)`;
+  document.getElementById('rx-b-val').textContent = `${nB.toFixed(1)} mol (${(nB*r.b.M).toFixed(1)} g)`;
+
+  // Reaction extent xi (in mol of reaction unit)
+  const xi = Math.min(nA / r.a.coef, nB / r.b.coef);
+  const usedA = xi * r.a.coef;
+  const usedB = xi * r.b.coef;
+  const remA = Math.max(0, nA - usedA);
+  const remB = Math.max(0, nB - usedB);
+
+  // Before visual (1 chip = 0.5 mol)
+  document.getElementById('rx-before').innerHTML =
+    makeChips(nA * 2, r.a.name, r.a.bg, r.a.col) +
+    makeChips(nB * 2, r.b.name, r.b.bg, r.b.col);
+
+  // After visual
+  let afterHtml = '';
+  let prodText = [];
+  let totalProdMol = 0;
+  let totalAfterMass = remA * r.a.M + remB * r.b.M;
+  r.prods.forEach(p => {
+    const amt = xi * p.coef;
+    totalProdMol += amt;
+    totalAfterMass += amt * p.M;
+    afterHtml += makeChips(amt * 2, p.name, p.bg, p.col);
+    prodText.push(`${p.name}: <strong>${amt.toFixed(2)} mol</strong>`);
+  });
+  if (remA > 0.001) afterHtml += makeChips(remA * 2, r.a.name, '#f1f5f9', '#64748b', ' (余)');
+  if (remB > 0.001) afterHtml += makeChips(remB * 2, r.b.name, '#f1f5f9', '#64748b', ' (余)');
+  document.getElementById('rx-after').innerHTML = afterHtml;
+
+  const totalBeforeMol = nA + nB;
+  const totalAfterMol = totalProdMol + remA + remB;
+  const totalBeforeMass = nA * r.a.M + nB * r.b.M;
+
+  let limitMsg = '';
+  if (remA < 0.001 && remB < 0.001) limitMsg = 'ちょうど過不足なく反応しました！';
+  else if (remA > 0.001) limitMsg = `<strong>${r.b.name}</strong> が先に尽きたため反応が止まり、<strong>${r.a.name} が ${remA.toFixed(2)} mol 余りました</strong>。`;
+  else limitMsg = `<strong>${r.a.name}</strong> が先に尽きたため反応が止まり、<strong>${r.b.name} が ${remB.toFixed(2)} mol 余りました</strong>。`;
+
+  document.getElementById('rx-summary').innerHTML = `
+    <strong>反応式：${r.eq}</strong><br>
+    ・生成物：${prodText.join(' ／ ')}<br>
+    ・${limitMsg}<br>
+    ・<strong>mol の合計：</strong>反応前 ${totalBeforeMol.toFixed(2)} mol → 反応後 ${totalAfterMol.toFixed(2)} mol（mol の合計は変わりうる！）<br>
+    ・<strong>質量(g)の合計：</strong>反応前 <strong>${totalBeforeMass.toFixed(1)} g</strong> ＝ 反応後 <strong>${totalAfterMass.toFixed(1)} g</strong>（質量保存の法則！）
+  `;
+}
+
+// --- TAB 4: Molarity Beaker & Quiz ---
+let solute = { id:'nacl', name:'NaCl', M:58.5, rgb:'217, 107, 39' };
+
+function setSolute(id) {
+  solute = id === 'nacl'
+    ? { id:'nacl', name:'NaCl', M:58.5, rgb:'217, 107, 39' }
+    : { id:'glu', name:'C₆H₁₂O₆', M:180.0, rgb:'29, 122, 116' };
+  document.getElementById('sol-nacl').className = id === 'nacl' ? 'btn active-mode' : 'btn secondary';
+  document.getElementById('sol-glu').className = id === 'glu' ? 'btn active-mode' : 'btn secondary';
+  renderBeaker();
+}
+function diluteDouble() {
+  const vEl = document.getElementById('bk-v');
+  const nextV = Math.min(1000, parseInt(vEl.value, 10) * 2);
+  vEl.value = nextV;
+  renderBeaker();
+}
+function resetBeaker() {
+  document.getElementById('bk-n').value = 0.5;
+  document.getElementById('bk-v').value = 500;
+  renderBeaker();
+}
+function renderBeaker() {
+  const n = parseFloat(document.getElementById('bk-n').value);
+  const vMl = parseInt(document.getElementById('bk-v').value, 10);
+  const vL = vMl / 1000;
+  const conc = n / vL;
+  const mass = n * solute.M;
+
+  document.getElementById('bk-n-val').textContent = `${n.toFixed(2)} mol (${mass.toFixed(1)} g)`;
+  document.getElementById('bk-v-val').textContent = `${vMl} mL (= ${vL.toFixed(2)} L)`;
+
+  // Beaker SVG
+  const liqH = (vMl / 1000) * 140;
+  const liqY = 185 - liqH;
+  const alpha = Math.min(0.78, 0.1 + conc * 0.16).toFixed(2);
+  const dotN = Math.round(n * 18);
+  let dots = '';
+  for (let i = 0; i < dotN; i++) {
+    // Deterministic pseudo-random spread inside liquid
+    const px = 62 + ((i * 47 + 19) % 136);
+    const py = liqY + 8 + ((i * 73 + 11) % Math.max(12, Math.floor(liqH - 14)));
+    dots += `<circle cx="${px}" cy="${py}" r="3.5" fill="rgb(${solute.rgb})"/>`;
+  }
+  document.getElementById('beaker-svg').innerHTML = `
+    <rect x="52" y="${liqY.toFixed(1)}" width="156" height="${liqH.toFixed(1)}" fill="rgba(${solute.rgb}, ${alpha})"/>
+    ${dots}
+    <path d="M 46,32 L 52,40 L 52,185 L 208,185 L 208,38" fill="none" stroke="#1b365d" stroke-width="3.5" stroke-linejoin="round"/>
+    <line x1="196" y1="115" x2="208" y2="115" stroke="#1b365d" stroke-width="2"/>
+    <text x="192" y="119" text-anchor="end" font-size="10" fill="#5a6a82">500mL</text>
+    <line x1="196" y1="45" x2="208" y2="45" stroke="#1b365d" stroke-width="2"/>
+    <text x="192" y="49" text-anchor="end" font-size="10" fill="#5a6a82">1000mL</text>
+    <text x="130" y="208" text-anchor="middle" font-size="13" font-weight="800" fill="#1b365d">モル濃度：${conc.toFixed(2)} mol/L</text>
+  `;
+
+  document.getElementById('bk-math').innerHTML = `
+    溶質（${solute.name}）：<strong>${n.toFixed(2)} mol</strong>（＝ ${mass.toFixed(1)} g）<br>
+    溶液の体積：${vMl} mL ＝ <strong>${vL.toFixed(2)} L</strong><br>
+    モル濃度 c ＝ n ÷ V ＝ ${n.toFixed(2)} ÷ ${vL.toFixed(2)} ＝ <strong style="color:var(--accent);font-size:1.15rem;">${conc.toFixed(2)} mol/L</strong>
+  `;
+}
+
+// --- Quiz ---
+const quizList = [
+  {
+    q: 'Q1. 標準状態（0℃, 1.013×10⁵ Pa）において、水（H₂O）18 g（＝ 1 mol）の体積は 22.4 L である。',
+    opts: ['○ 正しい', '× 誤り'],
+    ans: 1,
+    exp: '<strong>× 誤り！</strong> 22.4 L/mol が成り立つのは<strong>気体だけ</strong>です。0℃の水は液体（または氷）なので体積は約 18 mL（0.018 L）しかありません。'
+  },
+  {
+    q: 'Q2. 水素（H₂）1 mol と 二酸化炭素（CO₂）1 mol では、含まれる分子の数が多いのはどちら？',
+    opts: ['CO₂ のほうが多い（重いから）', 'どちらも同じ（6.02×10²³ 個）', 'H₂ のほうが多い（軽いから）'],
+    ans: 1,
+    exp: '<strong>どちらも同じ！</strong> 鉛筆1ダースと消しゴム1ダースがどちらも12個であるのと同じく、1 mol に含まれる粒子数は物質の種類によらず 6.02×10²³ 個です。'
+  },
+  {
+    q: 'Q3. 2.0 mol/L の食塩水 100 mL に水を加えて全体の体積を 400 mL にした。食塩の物質量（mol）はどうなる？',
+    opts: ['4分の1になる', '変わらない（0.20 mol のまま）', '4倍になる'],
+    ans: 1,
+    exp: '<strong>変わらない（0.20 mol のまま）！</strong> 水を加えても溶けている食塩の粒の数は変わりません。体積が4倍になったので、モル濃度だけが 2.0 ÷ 4 ＝ 0.50 mol/L になります。'
+  }
+];
+function renderQuiz() {
+  document.getElementById('quiz-area').innerHTML = quizList.map((item, i) => `
+    <div class="quiz-box">
+      <div style="font-weight:700;margin-bottom:6px;">${item.q}</div>
+      <div class="btn-row" style="margin:4px 0;">
+        ${item.opts.map((o, j) => `<button class="btn secondary" onclick="ansQuiz(${i},${j})">${o}</button>`).join('')}
+      </div>
+      <div id="qz-res-${i}"></div>
+    </div>
+  `).join('');
+}
+function ansQuiz(i, j) {
+  const ok = j === quizList[i].ans;
+  document.getElementById('qz-res-' + i).innerHTML = `<div class="callout ${ok?'teal':'danger'}" style="margin:6px 0 0;"><strong>${ok?'正解！':'惜しい！'}</strong> ${quizList[i].exp}</div>`;
+}
+
+initTab1();
+initTab2();
+setRx(0);
+renderBeaker();
+renderQuiz();
+</script>
+</body>
+</html>
